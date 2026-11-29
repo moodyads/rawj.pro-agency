@@ -1,4 +1,22 @@
 document.addEventListener('DOMContentLoaded', function () {
+  var marketOffers = document.querySelectorAll('[data-market-offer]');
+  if (marketOffers.length) {
+    fetch('https://agency-paymob-usd.moodyads.workers.dev/market-offer', { cache: 'no-store', credentials: 'omit' })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) {
+        var offer = data && data.offer;
+        if (!offer || offer.currency !== 'EGP' || !Number.isSafeInteger(offer.amount) || offer.amount <= 0) return;
+        marketOffers.forEach(function (section) {
+          var price = section.querySelector('[data-market-price]');
+          var link = section.querySelector('[data-market-checkout]');
+          price.textContent = new Intl.NumberFormat('en-US').format(offer.amount) + ' EGP';
+          link.href = '/checkout.html';
+          section.hidden = false;
+        });
+      })
+      .catch(function () { /* The public enquiry option remains available. */ });
+  }
+
   var toggle = document.querySelector('[data-menu-toggle]');
   var nav = document.getElementById('site-nav');
   if (toggle && nav) {

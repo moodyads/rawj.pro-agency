@@ -40,6 +40,21 @@ function request(payload = valid, options = {}) {
   });
 }
 
+test('Egypt offer is returned only from trusted Cloudflare country data and never calls Paymob', async () => {
+  const { worker, calls } = makeWorker();
+  const headers = { Origin: origin, 'CF-IPCountry': 'EG' };
+  for (const [country, expected] of [['EG', { amount: 10000, currency: 'EGP' }], ['SA', null], [undefined, null]]) {
+    const req = new Request('https://worker.example/market-offer', { headers });
+    if (country) Object.defineProperty(req, 'cf', { value: { country } });
+    const response = await worker.fetch(req, {});
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), { offer: expected });
+  }
+  assert.equal((await worker.fetch(new Request('https://worker.example/market-offer'), {})).status, 403);
+  assert.equal(calls.length, 0);
+});
+
 test('checkout uses server-owned USD and EGP offers even when the browser tampers with the price', async () => {
   for (const [route, amount, currency] of [['/intention/usd', 20000, 'USD'], ['/intention/egp', 1000000, 'EGP']]) {
     const { worker, calls } = makeWorker();

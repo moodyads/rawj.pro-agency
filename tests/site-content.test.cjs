@@ -68,12 +68,21 @@ test('structured data is valid and exposes all six service groups', () => {
   assert.equal(business.hasOfferCatalog.itemListElement.length, 6);
 });
 
-test('services page describes the integrated offer and the defined Egypt package', () => {
+test('public pages describe the service without exposing a checkout link or price', () => {
   for (const name of serviceNamesAr) assert.match(services, new RegExp(name));
-  assert.match(services, /10,000 EGP/);
+  for (const page of [index, english, services]) {
+    assert.match(page, /data-market-offer hidden/);
+    assert.match(page, /data-market-price/);
+    assert.doesNotMatch(page, /10,000|href="\/checkout\.html"/);
+  }
   assert.match(services, /لا يوجد خصم أو تجديد تلقائي/);
   assert.match(services, /خدمة رقمية بالكامل/);
   assert.doesNotMatch(services, /Services &amp; Workflow|english-service|language-divider/);
+});
+
+test('both direct payment pages are available to reviewers but excluded from search', () => {
+  for (const page of [checkout, checkoutUsd]) assert.match(page, /name="robots" content="noindex, nofollow"/);
+  assert.doesNotMatch(read('sitemap.xml'), /checkout(?:-usd)?\.html/);
 });
 
 test('Egypt checkout creates a live EGP Paymob intention after submission', () => {

@@ -361,6 +361,13 @@ export default {
     if (request.method === 'GET' && url.pathname === '/health') {
       return json({ ok: true, service: 'agency-paymob' }, 200, ALLOWED_ORIGIN);
     }
+    if (request.method === 'GET' && url.pathname === '/market-offer') {
+      if (origin !== ALLOWED_ORIGIN) return json({ error: 'Origin not allowed' }, 403, ALLOWED_ORIGIN);
+      const egp = OFFERS['/intention/egp'];
+      return json({
+        offer: request.cf?.country === 'EG' ? { amount: egp.amount / 100, currency: egp.currency } : null,
+      }, 200, origin);
+    }
 
     if (request.method === 'OPTIONS') {
       if (origin !== ALLOWED_ORIGIN) return new Response(null, { status: 403 });

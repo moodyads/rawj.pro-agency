@@ -161,6 +161,9 @@ h1, h2, h3, h4 { color: var(--navy); line-height: 1.35; }
 .package-price strong { display: block; font: 800 clamp(2.5rem, 5vw, 4rem)/1.1 Inter, Arial, sans-serif; margin: 12px 0 4px; }
 .package-price .currency { color: #f0a2d2; font-weight: 800; }
 .package-price .duration { margin: 8px 0 20px; color: #c5c8d3; }
+.package-price > p { color: #fff; margin-bottom: 1rem; }
+.market-offer { padding-block-start: 1rem; margin-block-start: 1rem; border-top: 1px solid currentColor; }
+.market-offer .duration { display: block; }
 .package-note { margin-top: 12px; color: #aeb2c1; font-size: 0.78rem; }
 
 /* Why and platforms */
@@ -412,3 +415,4 @@ h1, h2, h3, h4 { color: var(--navy); line-height: 1.35; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; }
 }
+[hidden] { display: none !important; }
