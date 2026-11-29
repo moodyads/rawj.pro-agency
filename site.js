@@ -55,17 +55,22 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   document.querySelectorAll('.lead-form').forEach(function (form) {
-    var submitted = false;
-    var frame = document.getElementById(form.getAttribute('data-frame'));
+    var submitting = false;
+    var button = form.querySelector('button[type="submit"]');
     var success = form.querySelector('.form-success');
+    var failure = form.querySelector('.lead-submit-error');
 
-    form.addEventListener('submit', function (event) {
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      if (submitting) return;
       var valid = true;
       var name = form.querySelector('[data-name]');
       var phone = form.querySelector('[data-phone]');
       var country = form.querySelector('[data-country]');
       var digits = phone.value.replace(/\D/g, '');
 
+      success.style.display = 'none';
+      failure.hidden = true;
       form.querySelectorAll('.field-error').forEach(function (error) { error.style.display = 'none'; });
       if (name.value.trim().length < 2) {
         name.closest('.field').querySelector('.field-error').style.display = 'block';
@@ -79,21 +84,29 @@ document.addEventListener('DOMContentLoaded', function () {
         country.closest('.field').querySelector('.field-error').style.display = 'block';
         valid = false;
       }
-      if (!valid) {
-        event.preventDefault();
-        return;
-      }
-      submitted = true;
-    });
+      if (!valid || !form.reportValidity()) return;
 
-    if (frame) {
-      frame.addEventListener('load', function () {
-        if (!submitted) return;
+      submitting = true;
+      button.disabled = true;
+      try {
+        var result = await fetch('https://formsubmit.co/ajax/info@rawj.pro', {
+          method: 'POST',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(form))),
+          signal: AbortSignal.timeout(15000)
+        });
+        var receipt = await result.json();
+        if (!result.ok || (receipt.success !== true && receipt.success !== 'true')) throw new Error('Lead not accepted');
         form.reset();
-        if (success) success.style.display = 'block';
-        submitted = false;
-      });
-    }
+        success.style.display = 'block';
+      } catch (error) {
+        failure.hidden = false;
+      } finally {
+        button.disabled = false;
+        submitting = false;
+      }
+    });
   });
 
   document.querySelectorAll('.checkout-form').forEach(function (form) {
