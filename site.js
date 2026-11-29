@@ -59,6 +59,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var button = form.querySelector('button[type="submit"]');
     var success = form.querySelector('.form-success');
     var failure = form.querySelector('.lead-submit-error');
+    button.disabled = false;
 
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
@@ -67,7 +68,10 @@ document.addEventListener('DOMContentLoaded', function () {
       var name = form.querySelector('[data-name]');
       var phone = form.querySelector('[data-phone]');
       var country = form.querySelector('[data-country]');
-      var digits = phone.value.replace(/\D/g, '');
+      var internationalPhone = phone.value.trim().replace(/[\u0660-\u0669\u06f0-\u06f9]/g, function (digit) {
+        return String(digit.charCodeAt(0) & 15);
+      });
+      var digits = internationalPhone.replace(/\D/g, '');
 
       success.style.display = 'none';
       failure.hidden = true;
@@ -76,7 +80,7 @@ document.addEventListener('DOMContentLoaded', function () {
         name.closest('.field').querySelector('.field-error').style.display = 'block';
         valid = false;
       }
-      if (digits.length < 8 || digits.length > 15) {
+      if (!/^\+[1-9][0-9 ()-]+$/.test(internationalPhone) || digits.length < 8 || digits.length > 15) {
         phone.closest('.field').querySelector('.field-error').style.display = 'block';
         valid = false;
       }
@@ -89,15 +93,24 @@ document.addEventListener('DOMContentLoaded', function () {
       submitting = true;
       button.disabled = true;
       try {
-        var result = await fetch('https://formsubmit.co/ajax/info@rawj.pro', {
+        var fields = new FormData(form);
+        var message = [
+          'Business country: ' + country.value,
+          fields.get('storeStage') && 'Store stage: ' + fields.get('storeStage'),
+          fields.get('storeUrl') && 'Store URL: ' + fields.get('storeUrl')
+        ].filter(Boolean).join('\n');
+        var result = await fetch('https://rawj.pro/api/contact', {
           method: 'POST',
           credentials: 'omit',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify(Object.fromEntries(new FormData(form))),
-          signal: AbortSignal.timeout(15000)
+          body: JSON.stringify({
+            name: name.value.trim(), phone: internationalPhone, source: 'agency', service: 'consulting',
+            message: message, consent: true, website: fields.get('website') || ''
+          }),
+          signal: AbortSignal.timeout(25000)
         });
         var receipt = await result.json();
-        if (!result.ok || (receipt.success !== true && receipt.success !== 'true')) throw new Error('Lead not accepted');
+        if (result.status !== 202 || receipt.accepted !== true) throw new Error('Lead not accepted');
         form.reset();
         success.style.display = 'block';
       } catch (error) {

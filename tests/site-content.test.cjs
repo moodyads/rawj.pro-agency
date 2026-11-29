@@ -39,9 +39,11 @@ test('Arabic and English homepages have canonical language relationships', () =>
   assert.match(read('sitemap.xml'), /https:\/\/agency\.rawj\.pro\/en\//);
 });
 
-test('lead forms use the public business inbox and neutral qualification fields', () => {
+test('lead forms keep the delivery address off the form and retain qualification fields', () => {
   for (const page of [index, english]) {
-    assert.match(page, /action="https:\/\/formsubmit\.co\/info@rawj\.pro"/);
+    assert.match(page, /class="lead-form" method="post"/);
+    assert.doesNotMatch(page, /formsubmit\.co/);
+    assert.match(page, /name="website"/);
     assert.doesNotMatch(page, /name="_cc"/);
     assert.match(page, /data-name/);
     assert.match(page, /data-phone/);

@@ -17,7 +17,7 @@ async function attempt(response) {
     querySelector(selector) {
       return {
         '[data-name]': { value: 'Example Merchant' },
-        '[data-phone]': { value: '+201000000000' },
+        '[data-phone]': { value: '+١ ٢٠٢ ٥٥٥ ٠١٤٧' },
         '[data-country]': { value: 'Egypt' },
         'button[type="submit"]': button,
         '.form-success': success,
@@ -36,7 +36,7 @@ async function attempt(response) {
       querySelectorAll: selector => selector === '.lead-form' ? [form] : [],
       addEventListener: (_event, init) => init(),
     },
-    FormData: class { constructor() { return [['name', 'Example Merchant']]; } },
+    FormData: class { get(name) { return { storeStage: 'Pre-launch', storeUrl: 'https://example.org', website: '' }[name]; } },
     AbortSignal,
     fetch: async (url, options) => {
       sent = { url, method: options.method, body: JSON.parse(options.body) };
@@ -47,17 +47,21 @@ async function attempt(response) {
   return { reset, success: success.style.display, failed: !failure.hidden, sending: button.disabled, sent };
 }
 
-test('consultation acknowledges only an accepted response from the configured provider', async () => {
-  const ok = await attempt({ ok: true, json: async () => ({ success: 'true' }) });
+test('consultation acknowledges only an accepted response from RAWJ', async () => {
+  const ok = await attempt({ status: 202, json: async () => ({ accepted: true }) });
   assert.equal(ok.success, 'block');
   assert.equal(ok.reset, true);
   assert.equal(ok.failed, false);
   assert.equal(ok.sending, false);
-  assert.deepEqual(ok.sent, { url: 'https://formsubmit.co/ajax/info@rawj.pro', method: 'POST', body: { name: 'Example Merchant' } });
+  assert.deepEqual(ok.sent, { url: 'https://rawj.pro/api/contact', method: 'POST', body: {
+    name: 'Example Merchant', phone: '+1 202 555 0147', source: 'agency', service: 'consulting',
+    message: 'Business country: Egypt\nStore stage: Pre-launch\nStore URL: https://example.org',
+    consent: true, website: ''
+  } });
 });
 
 test('a success HTTP status without provider acceptance preserves lead details', async () => {
-  const failure = await attempt({ ok: true, json: async () => ({ success: false }) });
+  const failure = await attempt({ status: 202, json: async () => ({ accepted: false }) });
   assert.equal(failure.success, 'none');
   assert.equal(failure.reset, false);
   assert.equal(failure.failed, true);
